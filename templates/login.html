@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login · Angetic AI Plan My Trip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#0a0e1c; --bg2:#101a30; --bg3:#0d1626;
+  --gold:#ffd166; --gold2:#ff9f43;
+  --sky:#4cc9f0; --green:#4ade80; --red:#f87171;
+  --text:#eef2ff; --muted:#94a3b8;
+  --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(1000px 500px at 10% -10%,#1b2a4a 0%,transparent 55%),radial-gradient(900px 500px at 110% 20%,#12203f 0%,transparent 50%),linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));color:var(--text);}
+h1,h2,.logo{font-family:'Outfit',sans-serif;}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.45;pointer-events:none;}
+.blob.a{width:380px;height:380px;background:#2a4a9e;top:-120px;left:6%;animation:float 10s ease-in-out infinite;}
+.blob.b{width:320px;height:320px;background:#7a4a1f;bottom:-100px;right:4%;animation:float 12s ease-in-out infinite reverse;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+
+.wrap{position:relative;width:100%;max-width:440px;}
+.brand{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:22px;}
+.brand-logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 8px 20px rgba(255,182,3,.35);}
+.brand-name{font-weight:900;font-size:21px;line-height:1.05;text-align:left;}
+.brand-name small{display:block;font-size:11px;font-weight:600;letter-spacing:2px;color:var(--sky);text-transform:uppercase;}
+
+.card{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:24px;padding:28px;box-shadow:0 30px 70px rgba(0,0,0,.45);}
+.tabs{display:flex;background:rgba(0,0,0,.3);border-radius:14px;padding:5px;margin-bottom:22px;}
+.tab{flex:1;text-align:center;padding:11px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px;color:var(--muted);transition:.2s;border:none;background:transparent;font-family:'Outfit',sans-serif;}
+.tab.active{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#131a2b;box-shadow:0 6px 16px rgba(255,182,3,.3);}
+
+.form{display:none;}
+.form.active{display:block;}
+.field{margin-bottom:15px;}
+.field label{display:block;font-size:11px;letter-spacing:1.2px;color:var(--sky);margin-bottom:7px;font-weight:700;text-transform:uppercase;}
+.field input{width:100%;padding:13px 15px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff;font-size:14.5px;font-family:'Inter',sans-serif;outline:none;transition:.2s;}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,209,102,.12);}
+.field input::placeholder{color:#7c8aa8;}
+.btn{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#131a2b;font-size:15.5px;font-weight:800;font-family:'Outfit',sans-serif;cursor:pointer;box-shadow:0 10px 26px rgba(255,182,3,.3);transition:.2s;letter-spacing:.3px;}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(255,182,3,.42);}
+
+.flash{margin-bottom:15px;padding:12px 14px;border-radius:12px;font-size:13.5px;display:flex;gap:8px;align-items:center;border:1px solid;}
+.flash.success{background:rgba(74,222,128,.13);border-color:rgba(74,222,128,.4);color:var(--green);}
+.flash.error{background:rgba(248,113,113,.13);border-color:rgba(248,113,113,.4);color:#fca5a5;}
+.flash.info{background:rgba(76,201,240,.13);border-color:rgba(76,201,240,.4);color:var(--sky);}
+
+.admin-note{margin-top:16px;text-align:center;font-size:12px;color:var(--muted);}
+.admin-note b{color:var(--gold);}
+.admin-note a{color:var(--sky);text-decoration:none;}
+.back{text-align:center;margin-top:18px;font-size:13px;}
+.back a{color:var(--muted);text-decoration:none;}
+.back a:hover{color:var(--gold);}
+</style>
+</head>
+<body>
+<div class="blob a"></div><div class="blob b"></div>
+<div class="wrap">
+  <div class="brand">
+    <div class="brand-logo">✈️</div>
+    <div class="brand-name">Plan My Trip<small>Angetic AI</small></div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" id="tabLogin" onclick="switchTab('login')">Log In</button>
+      <button class="tab" id="tabRegister" onclick="switchTab('register')">Create Account</button>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        {% for cat, msg in msgs %}
+          <div class="flash {{ cat }}">💬 {{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- LOGIN -->
+    <form class="form active" id="formLogin" method="POST" action="/login">
+      <div class="field">
+        <label>Gmail / Email</label>
+        <input type="email" name="email" placeholder="you@gmail.com" required>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn">🔐 Log In & Start Planning</button>
+    </form>
+
+    <!-- REGISTER -->
+    <form class="form" id="formRegister" method="POST" action="/register">
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" name="name" placeholder="Your name" required>
+      </div>
+      <div class="field">
+        <label>Gmail Address</label>
+        <input type="email" name="email" placeholder="you@gmail.com" required>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Min 6 characters" required>
+      </div>
+      <div class="field">
+        <label>Confirm Password</label>
+        <input type="password" name="confirm" placeholder="Repeat password" required>
+      </div>
+      <button type="submit" class="btn">📝 Create Account</button>
+      <div class="admin-note" style="margin-top:12px">New accounts need <b>admin approval</b> before login.</div>
+    </form>
+  </div>
+
+  <div class="admin-note">Admin portal? Log in with the admin Gmail <b>{{ admin_email }}</b></div>
+  <div class="back"><a href="/">← Back to home</a></div>
+</div>
+
+<script>
+function switchTab(name){
+  document.getElementById('formLogin').classList.toggle('active', name==='login');
+  document.getElementById('formRegister').classList.toggle('active', name==='register');
+  document.getElementById('tabLogin').classList.toggle('active', name==='login');
+  document.getElementById('tabRegister').classList.toggle('active', name==='register');
+}
+</script>
+</body>
+</html>

@@ -6,3 +6,5 @@ venv/
 nohup.out
 debug_*
 *.log
+angetic_users.db
+angetic_users.db-*

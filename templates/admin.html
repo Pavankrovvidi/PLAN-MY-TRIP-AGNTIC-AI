@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Angetic AI · Admin Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#0a0e1c; --bg2:#101a30; --bg3:#0d1626;
+  --gold:#ffd166; --gold2:#ff9f43; --sky:#4cc9f0;
+  --green:#4ade80; --red:#f87171; --purple:#c4bdfd;
+  --text:#eef2ff; --muted:#94a3b8;
+  --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:radial-gradient(1000px 500px at 10% -10%,#1b2a4a 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));min-height:100vh;color:var(--text);}
+h1,h2,h3{font-family:'Outfit',sans-serif;}
+
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 6vw;background:rgba(10,14,28,.8);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 18px rgba(255,182,3,.35);}
+.brand-name{font-weight:900;font-size:19px;line-height:1.05;}
+.brand-name small{display:block;font-size:11px;font-weight:600;letter-spacing:2px;color:var(--sky);text-transform:uppercase;}
+.nav-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.admin-tag{font-size:12px;font-weight:700;color:var(--purple);background:rgba(196,181,253,.14);border:1px solid rgba(196,181,253,.4);padding:7px 13px;border-radius:999px;}
+.btn-ghost{padding:9px 15px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--text);font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;transition:.2s;}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+
+.hero{padding:34px 6vw 6px;}
+.hero h1{font-size:clamp(24px,4vw,34px);font-weight:900;}
+.hero h1 .grad{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hero p{color:var(--muted);margin-top:8px;font-size:14.5px;}
+
+.bell{margin-left:6px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;background:rgba(255,209,102,.14);color:var(--gold);border:1px solid rgba(255,209,102,.4);padding:7px 13px;border-radius:999px;cursor:pointer;}
+.bell .dot{background:var(--red);min-width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#fff;padding:0 5px;}
+
+main{max-width:1000px;margin:22px auto 60px;padding:0 6vw;}
+.section-title{font-size:18px;font-weight:800;margin:26px 0 12px;display:flex;align-items:center;gap:10px;}
+.section-title .n{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.pending-title .n{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#131a2b;box-shadow:0 4px 14px rgba(255,182,3,.3);}
+.all-title .n{background:rgba(76,201,240,.2);color:var(--sky);border:1px solid rgba(76,201,240,.4);}
+
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px;font-size:14px;}
+.user-card{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 18px;margin-bottom:11px;transition:.2s;flex-wrap:wrap;}
+.user-card:hover{border-color:rgba(255,209,102,.35);}
+.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--sky),#6ee7b7);display:flex;align-items:center;justify-content:center;font-weight:800;color:#0f172a;flex-shrink:0;font-family:'Outfit',sans-serif;}
+.uinfo{flex:1;min-width:180px;}
+.uinfo b{font-size:15px;}
+.uinfo .em{color:var(--muted);font-size:13px;margin-top:2px;}
+.uinfo .tm{color:#64748b;font-size:12px;margin-top:2px;}
+.badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.4px;}
+.b-pending{background:rgba(255,209,102,.15);color:var(--gold);}
+.b-approved{background:rgba(74,222,128,.15);color:var(--green);}
+.b-rejected{background:rgba(248,113,113,.16);color:var(--red);}
+.actions{display:flex;gap:8px;}
+.btn-ok{padding:9px 16px;border:none;border-radius:11px;background:linear-gradient(90deg,#34d399,#4ade80);color:#0b1a12;font-weight:800;font-size:13px;cursor:pointer;font-family:'Outfit',sans-serif;transition:.2s;}
+.btn-ok:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(74,222,128,.3);}
+.btn-no{padding:9px 16px;border:none;border-radius:11px;background:rgba(248,113,113,.18);color:var(--red);font-weight:700;font-size:13px;cursor:pointer;font-family:'Outfit',sans-serif;border:1px solid rgba(248,113,113,.4);transition:.2s;}
+.btn-no:hover{background:rgba(248,113,113,.3);}
+
+.toast{position:fixed;bottom:24px;right:24px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#131a2b;font-weight:800;padding:15px 20px;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.5);display:none;z-index:99;font-size:14px;max-width:340px;}
+.footer{text-align:center;color:#64748b;padding:24px;font-size:12.5px;}
+@media(max-width:560px){.user-card{align-items:flex-start;}.actions{width:100%;}}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="brand">
+    <div class="brand-logo">🛡️</div>
+    <div class="brand-name">Admin Portal<small>Angetic AI · Plan My Trip</small></div>
+  </div>
+  <div class="nav-right">
+    <span class="admin-tag">👤 {{ admin_email }}</span>
+    <button class="bell" onclick="notifyNow()">🔔 Approvals <span class="dot" id="bellCount">0</span></button>
+    <a class="btn-ghost" href="/">🌍 View Site</a>
+    <a class="btn-ghost" href="/logout">🚪 Logout</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>User <span class="grad">Approvals</span> 🛡️</h1>
+  <p>Approve or reject new user registrations. New sign-ups appear here instantly — you'll get a browser notification.</p>
+</div>
+
+<main>
+  <div class="section-title pending-title"><span class="n">⏳</span> Pending Approvals <span id="pendBadge" class="badge b-pending" style="margin-left:6px">0</span></div>
+  <div id="pendingList"></div>
+
+  <div class="section-title all-title"><span class="n">👥</span> All Users</div>
+  <div id="allList"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="footer">Angetic AI · Admin Portal · Built by Pavankumar Krovvidi</div>
+
+<script>
+let lastPendingCount = -1;
+let firstLoad = true;
+
+async function loadPending(){
+  try{
+    const r = await fetch('/admin/api/pending');
+    const d = await r.json();
+    document.getElementById('pendBadge').textContent = d.count;
+    document.getElementById('bellCount').textContent = d.count;
+    if(!firstLoad && d.count > lastPendingCount && d.count > 0){
+      showToast('🛡️ New ' + (d.count - lastPendingCount) + ' registration(s) waiting for approval!');
+      try{ new Notification('Angetic AI · New approval needed', { body: (d.count-lastPendingCount)+' user(s) registered.' }); }catch(e){}
+    }
+    lastPendingCount = d.count;
+    firstLoad = false;
+    renderPending(d.users);
+  }catch(e){ console.error(e); }
+}
+
+function renderPending(users){
+  const el = document.getElementById('pendingList');
+  if(!users.length){ el.innerHTML = '<div class="empty">✅ No pending approvals. All caught up!</div>'; return; }
+  el.innerHTML = users.map(u=>`
+    <div class="user-card" id="row-${u.id}">
+      <div class="avatar">${(u.name||'?')[0].toUpperCase()}</div>
+      <div class="uinfo">
+        <b>${esc(u.name)}</b>
+        <div class="em">${esc(u.email)}</div>
+        <div class="tm">Registered: ${esc(u.created_at||'')}</div>
+      </div>
+      <span class="badge b-pending">PENDING</span>
+      <div class="actions">
+        <button class="btn-ok" onclick="decide(${u.id},'approve')">✓ Approve</button>
+        <button class="btn-no" onclick="decide(${u.id},'reject')">✗ Reject</button>
+      </div>
+    </div>`).join('');
+}
+
+async function loadAll(){
+  const r = await fetch('/admin/api/users');
+  const d = await r.json();
+  const el = document.getElementById('allList');
+  if(!d.users.length){ el.innerHTML = '<div class="empty">No users yet.</div>'; return; }
+  el.innerHTML = d.users.map(u=>`
+    <div class="user-card">
+      <div class="avatar">${(u.name||'?')[0].toUpperCase()}</div>
+      <div class="uinfo">
+        <b>${esc(u.name)}</b>
+        <div class="em">${esc(u.email)}</div>
+        <div class="tm">Registered: ${esc(u.created_at||'')}</div>
+      </div>
+      <span class="badge ${u.status==='approved'?'b-approved':u.status==='rejected'?'b-rejected':'b-pending'}">${u.status.toUpperCase()}</span>
+      ${u.status!=='approved'?`<div class="actions"><button class="btn-ok" onclick="decide(${u.id},'approve')">✓ Approve</button></div>`:''}
+    </div>`).join('');
+}
+
+async function decide(id, action){
+  const r = await fetch('/admin/api/'+action+'/'+id, { method:'POST' });
+  const d = await r.json();
+  if(d.success){
+    showToast(action==='approve' ? '✅ User approved — they can now log in.' : '❌ User rejected.');
+    loadPending(); loadAll();
+  }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>{ t.style.display='none'; }, 3500);
+}
+function notifyNow(){ showToast('🔔 You have '+document.getElementById('bellCount').textContent+' pending approval(s).'); }
+function esc(s){ return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+if('Notification' in window && Notification.permission === 'default'){ Notification.requestPermission(); }
+loadPending();
+loadAll();
+setInterval(loadPending, 5000);
+</script>
+</body>
+</html>

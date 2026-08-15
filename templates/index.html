@@ -3,109 +3,200 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Angetic AI - Plan My Trip</title>
+<title>Angetic AI · Plan My Trip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,Arial,sans-serif; }
-body { background:linear-gradient(135deg,#0f2027,#203a43,#2c5364); min-height:100vh; color:#fff; }
-.hero { padding:48px 16px 24px; text-align:center; }
-.logo { font-size:40px; font-weight:800; letter-spacing:1px; }
-.logo span { color:#ffd166; }
-.tagline { margin-top:8px; color:#cbd5e1; font-size:15px; }
-.search-box { max-width:880px; margin:24px auto; background:rgba(255,255,255,0.08); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.15); border-radius:18px; padding:20px; }
-.search-grid { display:flex; gap:14px; flex-wrap:wrap; }
-.field { flex:1; min-width:170px; }
-.field label { display:block; font-size:12px; color:#93c5fd; margin-bottom:6px; font-weight:600; }
-.field input { width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.3); color:#fff; font-size:15px; outline:none; }
-.field input:focus { border-color:#ffd166; }
-.field input::-webkit-calendar-picker-indicator { filter:invert(1); }
-.btn { margin-top:16px; width:100%; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#ffd166,#ff9f43); color:#0f2027; font-size:17px; font-weight:800; cursor:pointer; transition:transform .15s; }
-.btn:hover { transform:scale(1.02); }
-.btn:disabled { opacity:.6; cursor:not-allowed; }
-.hint { text-align:center; margin-top:12px; color:#94a3b8; font-size:13px; }
+:root{
+  --bg1:#0a0e1c; --bg2:#101a30; --bg3:#0d1626;
+  --gold:#ffd166; --gold2:#ff9f43;
+  --sky:#4cc9f0; --green:#4ade80; --red:#f87171; --purple:#c4bdfd;
+  --text:#eef2ff; --muted:#94a3b8;
+  --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.11);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:radial-gradient(1200px 600px at 15% -10%,#1b2a4a 0%,transparent 55%),radial-gradient(1000px 500px at 110% 10%,#12203f 0%,transparent 50%),linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));min-height:100vh;color:var(--text);overflow-x:hidden;}
+h1,h2,h3,.logo{font-family:'Outfit',sans-serif;}
 
-/* Agent status / loading */
-.status-wrap { max-width:880px; margin:20px auto; display:none; }
-.status-card { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:18px; margin-bottom:12px; display:flex; align-items:center; gap:14px; }
-.agent-icon { font-size:26px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:rgba(255,209,102,0.15); border-radius:12px; flex-shrink:0; }
-.spinner { width:22px; height:22px; border:3px solid rgba(255,209,102,0.3); border-top-color:#ffd166; border-radius:50%; animation:spin .8s linear infinite; margin-left:auto; }
-@keyframes spin { to { transform:rotate(360deg); } }
-.agent-name { font-weight:700; }
-.agent-role { color:#94a3b8; font-size:13px; }
-.done .spinner { display:none; }
-.done .check { display:block; margin-left:auto; color:#4ade80; font-size:20px; font-weight:800; }
-.check { display:none; }
+/* ===== NAVBAR ===== */
+.nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 6vw;background:rgba(10,14,28,.7);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 18px rgba(255,182,3,.35);}
+.brand-name{font-weight:900;font-size:20px;letter-spacing:.5px;line-height:1.05;}
+.brand-name small{display:block;font-size:11px;font-weight:600;letter-spacing:2px;color:var(--sky);text-transform:uppercase;}
+.dev{display:flex;flex-direction:column;gap:4px;align-items:flex-end;text-align:right;}
+.dev-top{font-size:12px;color:var(--muted);}
+.dev-top b{color:var(--gold);font-weight:600;}
+.dev-links{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;}
+.dev-links a{color:var(--text);text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line);padding:6px 12px;border-radius:999px;transition:.2s;}
+.dev-links a:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-1px);}
 
-/* Results */
-.results-wrap { max-width:1080px; margin:20px auto 60px; padding:0 16px; display:none; }
-.section-title { font-size:24px; font-weight:800; margin:32px 0 14px; display:flex; align-items:center; gap:10px; }
-.section-title .n { background:#ffd166; color:#0f2027; width:32px; height:32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:16px; }
-.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
-.card { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:16px; transition:transform .15s; }
-.card:hover { transform:translateY(-3px); }
-.card h4 { font-size:15px; margin-bottom:8px; }
-.badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; margin-right:6px; }
-.badg-green { background:rgba(74,222,128,0.2); color:#4ade80; }
-.badg-gold { background:rgba(255,209,102,0.2); color:#ffd166; }
-.badg-blue { background:rgba(147,197,253,0.2); color:#93c5fd; }
-.badg-purple { background:rgba(196,181,253,0.2); color:#c4bdfd; }
-.badg-red { background:rgba(248,113,113,0.2); color:#f87171; }
-.row { display:flex; justify-content:space-between; font-size:13px; color:#cbd5e1; margin-top:6px; }
-.row b { color:#fff; }
-.price { color:#ffd166; font-weight:800; font-size:16px; }
-.amenities { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-.amenity { background:rgba(147,197,253,0.12); color:#93c5fd; padding:3px 8px; border-radius:8px; font-size:11px; }
-.sub-agent-title { margin:18px 0 10px; font-size:15px; font-weight:700; color:#ffd166; text-transform:capitalize; }
-.sub-agent-desc { font-size:12px; color:#94a3b8; margin-bottom:8px; }
-.alert { background:rgba(248,113,113,0.15); border:1px solid rgba(248,113,113,0.4); color:#fca5a5; padding:14px; border-radius:12px; max-width:880px; margin:20px auto; }
-.error-card { text-align:center; padding:40px 20px; }
-.footer { text-align:center; color:#64748b; padding:24px; font-size:13px; }
-@media(max-width:600px){ .search-grid{flex-direction:column;} }
+/* ===== HERO ===== */
+.hero{position:relative;text-align:center;padding:70px 6vw 10px;}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;pointer-events:none;}
+.blob.a{width:420px;height:420px;background:#2a4a9e;top:-140px;left:8%;animation:float 9s ease-in-out infinite;}
+.blob.b{width:360px;height:360px;background:#7a4a1f;bottom:-120px;right:6%;animation:float 11s ease-in-out infinite reverse;}
+.blob.c{width:220px;height:220px;background:#0e4d5e;top:20%;left:55%;animation:float 8s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-30px)}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:2.5px;color:var(--sky);background:rgba(76,201,240,.12);border:1px solid rgba(76,201,240,.35);padding:8px 16px;border-radius:999px;margin-bottom:22px;text-transform:uppercase;}
+.hero h1{font-size:clamp(34px,6vw,62px);font-weight:900;line-height:1.06;letter-spacing:-1px;}
+.hero h1 .grad{background:linear-gradient(90deg,var(--gold),var(--gold2),#ff8c42);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hero p.sub{max-width:640px;margin:18px auto 0;color:var(--muted);font-size:16px;line-height:1.7;}
+
+/* ===== SEARCH ===== */
+.search-box{position:relative;z-index:2;max-width:900px;margin:42px auto 0;padding:26px;border-radius:26px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);box-shadow:0 30px 70px rgba(0,0,0,.45);}
+.search-grid{display:flex;gap:14px;flex-wrap:wrap;}
+.field{flex:1;min-width:180px;position:relative;}
+.field label{display:block;font-size:11px;letter-spacing:1.5px;color:var(--sky);margin-bottom:8px;font-weight:700;text-transform:uppercase;}
+.field input{width:100%;padding:15px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff;font-size:15px;font-family:'Inter',sans-serif;outline:none;transition:.2s;}
+.field input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,209,102,.12);}
+.field input::placeholder{color:#7c8aa8;}
+.field input::-webkit-calendar-picker-indicator{filter:invert(1);cursor:pointer;}
+.btn{margin-top:18px;width:100%;padding:16px;border:none;border-radius:16px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#131a2b;font-size:17px;font-weight:800;font-family:'Outfit',sans-serif;cursor:pointer;box-shadow:0 12px 30px rgba(255,182,3,.35);transition:.2s;letter-spacing:.3px;}
+.btn:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(255,182,3,.45);}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+.checkline{display:flex;align-items:flex-start;gap:10px;margin-top:18px;font-size:13px;color:#b9c6e0;}
+.checkline input{width:17px;height:17px;margin-top:1px;accent-color:var(--gold);flex-shrink:0;}
+.checkline .note{display:block;font-size:12px;color:var(--muted);margin-top:6px;}
+.hint{text-align:center;margin-top:18px;color:var(--muted);font-size:13px;}
+
+/* agent chips */
+.chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px;}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:9px 14px;border-radius:999px;color:#cdd8f0;}
+
+/* ===== STATUS ===== */
+.status-wrap{max-width:900px;margin:36px auto 10px;padding:0 6vw;}
+.status-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px;display:flex;align-items:center;gap:14px;transition:.3s;}
+.agent-icon{font-size:24px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:rgba(255,209,102,.12);border-radius:14px;flex-shrink:0;}
+.spinner{width:22px;height:22px;border:3px solid rgba(255,209,102,.28);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin-left:auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.agent-name{font-weight:700;font-size:14.5px;}
+.agent-role{color:var(--muted);font-size:12.5px;margin-top:2px;}
+.done .spinner{display:none;}
+.done{border-color:rgba(74,222,128,.35);}
+.done .check{display:block;margin-left:auto;color:var(--green);font-size:22px;font-weight:800;}
+.check{display:none;}
+
+/* ===== RESULTS ===== */
+.results-wrap{max-width:1120px;margin:20px auto 80px;padding:0 6vw;}
+.section-title{font-size:clamp(19px,2.6vw,25px);font-weight:800;margin:38px 0 8px;display:flex;align-items:center;gap:12px;font-family:'Outfit',sans-serif;}
+.section-title .n{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#131a2b;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;box-shadow:0 4px 14px rgba(255,182,3,.3);}
+.section-title .badge{margin-left:6px;}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(305px,1fr));gap:16px;margin-top:6px;}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;transition:.25s;overflow:hidden;}
+.card::before{content:'';position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,209,102,.05),transparent 45%);opacity:0;transition:.25s;}
+.card:hover{transform:translateY(-4px);border-color:rgba(255,209,102,.35);box-shadow:0 18px 40px rgba(0,0,0,.4);}
+.card:hover::before{opacity:1;}
+.card>*{position:relative;}
+.card h4{font-size:15px;margin-bottom:10px;font-weight:700;line-height:1.4;}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;margin:2px 4px 2px 0;letter-spacing:.3px;}
+.badg-green{background:rgba(74,222,128,.15);color:var(--green);}
+.badg-gold{background:rgba(255,209,102,.15);color:var(--gold);}
+.badg-blue{background:rgba(147,197,253,.15);color:#93c5fd;}
+.badg-purple{background:rgba(196,181,253,.15);color:var(--purple);}
+.badg-red{background:rgba(248,113,113,.16);color:var(--red);}
+.row{display:flex;justify-content:space-between;font-size:13px;color:#c6d2ea;margin-top:7px;}
+.row b{color:#fff;font-weight:600;}
+.price{color:var(--gold);font-weight:800;font-size:16.5px;}
+.amenities{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.amenity{background:rgba(147,197,253,.12);color:#93c5fd;padding:4px 9px;border-radius:9px;font-size:11px;}
+.sub-agent-title{margin:20px 0 4px;font-size:15px;font-weight:700;color:var(--gold);text-transform:capitalize;}
+.sub-agent-desc{font-size:12px;color:var(--muted);margin-bottom:8px;}
+.alert{background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.4);color:#fca5a5;padding:15px;border-radius:14px;max-width:900px;margin:20px auto;}
+.srcline{font-size:12px;color:var(--muted);margin:-4px 0 10px;}
+
+/* ===== FOOTER ===== */
+.footer{margin-top:20px;padding:40px 6vw;text-align:center;background:rgba(6,9,18,.6);border-top:1px solid rgba(255,255,255,.07);}
+.footer .brand{justify-content:center;margin-bottom:14px;}
+.footer .dev-links{justify-content:center;margin-bottom:18px;}
+.footer small{color:#64748b;display:block;margin-top:14px;font-size:12.5px;}
+
+@media(max-width:640px){.dev{align-items:flex-start;text-align:left;width:100%;}.nav{flex-direction:column;align-items:flex-start;}}
 </style>
 </head>
 <body>
-<div class="hero">
-  <div class="logo">ANGETIC <span>AI</span></div>
-  <div class="tagline">✈️ Plan My Trip — Multi-Agent Travel Planner</div>
-</div>
 
-<div class="search-box">
-  <form id="tripForm">
-    <div class="search-grid">
-      <div class="field">
-        <label>FROM</label>
-        <input type="text" id="fromCity" placeholder="e.g. Visakhapatnam" list="cityList" required>
-      </div>
-      <div class="field">
-        <label>TO</label>
-        <input type="text" id="toCity" placeholder="e.g. Hyderabad" list="cityList" required>
-      </div>
-      <div class="field">
-        <label>TRAVEL DATE</label>
-        <input type="date" id="date" required>
-      </div>
+<!-- NAVBAR: site name left, developer contact right -->
+<nav class="nav">
+  <div class="brand">
+    <div class="brand-logo">✈️</div>
+    <div class="brand-name">Plan My Trip
+      <small>Angetic AI</small>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:#93c5fd;cursor:pointer">
-      <input type="checkbox" id="live" style="width:16px;height:16px;accent-color:#ffd166">
-      Use live browser search (Playwright) for flights — scrapes real prices from Google Flights
-    </label>
-    <button type="submit" class="btn" id="submitBtn">🚀 Plan My Trip with AI Agents</button>
-  </form>
-  <datalist id="cityList">
-    <option value="Visakhapatnam"><option value="Hyderabad"><option value="Delhi"><option value="Mumbai">
-    <option value="Bangalore"><option value="Chennai"><option value="Kolkata"><option value="Pune">
-    <option value="Goa"><option value="Jaipur"><option value="Agra"><option value="Vijayawada">
-    <option value="Ahmedabad"><option value="Kochi"><option value="Varanasi"><option value="Amritsar">
-    <option value="Bhubaneswar"><option value="Tirupati"><option value="Udaipur"><option value="Guwahati">
-  </datalist>
+  </div>
+  <div class="dev">
+    <div class="dev-top">Built by <b>Pavankumar Krovvidi</b> · Angetic · Developer</div>
+    <div class="dev-links">
+      <span style="color:var(--muted);font-size:12px;">👤 {{ user_name }} ({{ user_email }})</span>
+      <a href="/logout">🚪 Logout</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="blob a"></div><div class="blob b"></div><div class="blob c"></div>
+  <div class="eyebrow">🚀 6 AI Travel Agents · Live Browser Search</div>
+  <h1>Plan Your <span class="grad">Perfect Trip</span><br>With AI Agents</h1>
+  <p class="sub">Enter where you want to go — flights, hotels, food, trains &amp; buses are searched in parallel by intelligent browser agents scraping live data from the web.</p>
+
+  <div class="search-box">
+    <form id="tripForm">
+      <div class="search-grid">
+        <div class="field">
+          <label>From</label>
+          <input type="text" id="fromCity" placeholder="e.g. Visakhapatnam" list="cityList" required>
+        </div>
+        <div class="field">
+          <label>To</label>
+          <input type="text" id="toCity" placeholder="e.g. Hyderabad" list="cityList" required>
+        </div>
+        <div class="field">
+          <label>Travel Date</label>
+          <input type="date" id="date" required>
+        </div>
+      </div>
+      <label class="checkline">
+        <input type="checkbox" id="live" checked>
+        <span>Live browser mode — all 6 agents open a real browser (Playwright, anti-bot) &amp; scrape live data from Google Flights, Google Travel, Railyatri &amp; AbhiBus
+        <span class="note">Live mode takes ~30-40s (real sites). Uncheck for instant simulated data.</span></span>
+      </label>
+      <button type="submit" class="btn" id="submitBtn">🚀 Plan My Trip with AI Agents</button>
+    </form>
+    <datalist id="cityList">
+      <option value="Visakhapatnam"><option value="Hyderabad"><option value="Delhi"><option value="Mumbai">
+      <option value="Bangalore"><option value="Chennai"><option value="Kolkata"><option value="Pune">
+      <option value="Goa"><option value="Jaipur"><option value="Agra"><option value="Vijayawada">
+      <option value="Ahmedabad"><option value="Kochi"><option value="Varanasi"><option value="Amritsar">
+      <option value="Bhubaneswar"><option value="Tirupati"><option value="Udaipur"><option value="Guwahati">
+    </datalist>
+  </div>
+
+  <div class="hint">6 AI Agents work in parallel — every agent is a real browser</div>
+  <div class="chips">
+    <span class="chip">✈️ Flights</span><span class="chip">🏨 Hotels · 3 sub-agents</span>
+    <span class="chip">🍽️ Food · 3 sub-agents</span><span class="chip">🚆 Trains</span>
+    <span class="chip">🚌 Buses</span><span class="chip">🚕 Taxi</span>
+  </div>
 </div>
-<div class="hint">6 AI Agents work in parallel: Flights · Hotels (3 sub-agents) · Food (3 sub-agents) · Trains · Buses · Taxi</div>
 
 <div id="statusWrap" class="status-wrap"></div>
 <div id="errorBox" class="alert" style="display:none;"></div>
-
 <div id="resultsWrap" class="results-wrap"></div>
 
-<div class="footer">Angetic AI · Built with Flask · Multi-Agent Architecture</div>
+<footer class="footer">
+  <div class="brand" style="justify-content:center">
+    <div class="brand-logo" style="width:40px;height:40px;font-size:20px">✈️</div>
+    <div class="brand-name" style="font-size:18px">Plan My Trip <small>Angetic AI</small></div>
+  </div>
+  <div class="dev-links">
+    <a href="tel:+917780191514">📞 +91-7780191514</a>
+    <a href="mailto:Pavank9848@gmail.com">✉️ Pavank9848@gmail.com</a>
+  </div>
+  <div style="font-size:13px;color:var(--muted)">Built by <b style="color:var(--gold)">Pavankumar Krovvidi</b> · Angetic · Developer</div>
+  <small>Angetic AI © 2026 · Multi-Agent Travel Planner · Flask + Playwright</small>
+</footer>
 
 <script>
 const form = document.getElementById('tripForm');
@@ -114,11 +205,11 @@ const resultsWrap = document.getElementById('resultsWrap');
 const errorBox = document.getElementById('errorBox');
 
 const AGENTS = [
-  { icon:'✈️', name:'Agent 1 · Flight Agent', role:'Latest flight search for your date' },
-  { icon:'🏨', name:'Agent 2 · Hotel Agent', role:'Hotels · 3 sub-agents (Budget / Mid / Luxury)' },
-  { icon:'🍽️', name:'Agent 3 · Food Agent', role:'Restaurants from Zomato & Swiggy · 3 sub-agents' },
-  { icon:'🚆', name:'Agent 4 · Train Agent', role:'Best trains on your route' },
-  { icon:'🚌', name:'Agent 5 · Bus Agent', role:'Best buses on your route' },
+  { icon:'✈️', name:'Agent 1 · Flight Agent', role:'Google Flights · flight no, timing, duration, airline' },
+  { icon:'🏨', name:'Agent 2 · Hotel Agent', role:'Google Travel Hotels · 3 sub-agents (Budget / Mid / Luxury)' },
+  { icon:'🍽️', name:'Agent 3 · Food Agent', role:'Zomato & Swiggy restaurants · 3 sub-agents' },
+  { icon:'🚆', name:'Agent 4 · Train Agent', role:'Railyatri · real train name, number & timing' },
+  { icon:'🚌', name:'Agent 5 · Bus Agent', role:'AbhiBus · real operators, timing & price' },
   { icon:'🚕', name:'Agent 6 · Taxi Agent', role:'Cab fare estimation' },
 ];
 
@@ -128,15 +219,13 @@ function showStatus(){
   errorBox.style.display='none';
   resultsWrap.style.display='none';
   statusWrap.style.display='block';
-  const live = document.getElementById('live').checked;
-  const agents = [...AGENTS];
-  if(live){ agents[0] = { ...agents[0], name:'Agent 1 · Browser Flight Agent', role:'Playwright scraping live prices from Google Flights HTML' }; }
-  statusWrap.innerHTML = agents.map(a=>`
+  statusWrap.innerHTML = AGENTS.map(a=>`
     <div class="status-card" data-agent="${a.name}">
       <div class="agent-icon">${a.icon}</div>
       <div><div class="agent-name">${a.name}</div><div class="agent-role">${a.role}</div></div>
       <div class="spinner"></div><div class="check">✓</div>
     </div>`).join('');
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function markDone(name){
@@ -156,7 +245,7 @@ const badges = (...b)=>b.map(x=>`<span class="badge ${x[1]}">${x[0]}</span>`).jo
 
 function renderFlights(f){
   let html = `<div class="section-title"><span class="n">1</span> ✈️ Flights <span class="badge badg-blue" style="margin-left:10px">${f.from} → ${f.to}</span><span class="badge badg-gold">${f.date}</span></div>
-  <div style="font-size:12px;color:#94a3b8;margin:-8px 0 12px">Source: ${f.source || 'agent dataset'} · ${f.count} results</div>`;
+  <div class="srcline">Source: ${f.source || 'agent dataset'} · ${f.count} results</div>`;
   if(!f.flights || !f.flights.length){
     return html + `<div class="alert" style="margin:0">${f.note || 'No flights found. Try another date.'}</div>`;
   }
@@ -172,13 +261,15 @@ function renderFlights(f){
 }
 
 function renderHotels(h){
-  let html = `<div class="section-title"><span class="n">2</span> 🏨 Hotels in ${h.city}</div>`;
+  let html = `<div class="section-title"><span class="n">2</span> 🏨 Hotels in ${h.city} <span class="badge badg-gold">${h.total_hotels} stays</span></div>
+  <div class="srcline">Source: ${h.source || 'agent dataset'}</div>`;
   h.sub_agents.forEach(sa=>{
     html += `<div class="sub-agent-title">▸ ${sa.sub_agent} <span style="color:#94a3b8;font-size:12px">— ${sa.description}</span></div>`;
     html += `<div class="cards">` + sa.hotels.map(ht=>renderCard(
       ht.name,
       badges(`${ht.rating} ★`, 'badg-gold', sa.tier.toUpperCase(), sa.tier==='luxury'?'badg-purple':sa.tier==='cheap'?'badg-green':'badg-blue') + (ht.booked_out?'<span class="badge badg-red">Sold out</span>':''),
       `<div class="row"><span>Location</span><b>${ht.location}</b></div>
+       ${ht.booking_site?`<div class="row"><span>Book via</span><b>${ht.booking_site}</b></div>`:''}
        <div class="row"><span>Per night</span><span class="price">${fmt(ht.price_per_night)}</span></div>`,
       `<div class="amenities">${ht.amenities.map(a=>`<span class="amenity">${a}</span>`).join('')}</div>`
     )).join('') + '</div>';
@@ -187,7 +278,8 @@ function renderHotels(h){
 }
 
 function renderFood(f){
-  let html = `<div class="section-title"><span class="n">3</span> 🍽️ Best Restaurants in ${f.city}</div>`;
+  let html = `<div class="section-title"><span class="n">3</span> 🍽️ Best Restaurants in ${f.city}</div>
+  <div class="srcline">Source: ${f.source || 'agent dataset'}</div>`;
   f.sub_agents.forEach(sa=>{
     html += `<div class="sub-agent-title">▸ ${sa.sub_agent} <span class="badge badg-blue">${sa.platform}</span></div>`;
     html += `<div class="cards">` + sa.results.map(r=>renderCard(
@@ -203,26 +295,37 @@ function renderFood(f){
 }
 
 function renderTrains(t){
-  return `<div class="section-title"><span class="n">4</span> 🚆 Trains ${t.from} → ${t.to}</div>
-  <div class="cards">` + t.trains.map(tr=>renderCard(
-    tr.train_name,
-    badges(`${tr.train_no}`, 'badg-purple', tr.class, 'badg-blue', tr.available?'Available':'Waitlist', tr.available?'badg-green':'badg-red'),
-    `<div class="row"><span>Depart</span><b>${tr.departure}</b></div>
-     <div class="row"><span>Duration</span><b>${tr.duration}</b></div>
-     <div class="row"><span>Rating</span><b>${tr.rating} ★</b></div>
-     <div class="row"><span>Price</span><span class="price">${fmt(tr.price)}</span></div>`)).join('') + '</div>';
+  let html = `<div class="section-title"><span class="n">4</span> 🚆 Trains ${t.from} → ${t.to}</div>
+  <div class="srcline">Source: ${t.source || 'agent dataset'} · ${t.count} results</div>`;
+  if(!t.trains || !t.trains.length){
+    return html + `<div class="alert" style="margin:0">${t.note || 'No trains found. Try another route/date.'}</div>`;
+  }
+  html += `<div class="cards">` + t.trains.map(tr=>renderCard(
+    `<span class="badge badg-purple">${tr.train_no}</span> ${tr.train_name}`,
+    badges(tr.class||'', 'badg-blue') + (tr.available===false?'<span class="badge badg-red">Waitlist</span>':''),
+    `<div class="row"><span>Departure</span><b>${tr.departure}${tr.from_code?' · '+tr.from_code:''}</b></div>
+     <div class="row"><span>Arrival</span><b>${tr.arrival}${tr.to_code?' · '+tr.to_code:''}</b></div>
+     <div class="row"><span>Duration</span><b>${tr.duration}${tr.halts?' · '+tr.halts+' halts':''}</b></div>
+     ${tr.classes && tr.classes.length ? `<div class="amenities">${tr.classes.map(c=>`<span class="amenity">${c.class} ₹${c.price.toLocaleString('en-IN')} ${c.avail||''}</span>`).join('')}</div>` : ''}
+     <div class="row"><span>Price from</span><span class="price">${tr.price!=null?fmt(tr.price):'—'}</span></div>`)).join('') + '</div>';
+  return html;
 }
 
 function renderBuses(b){
-  return `<div class="section-title"><span class="n">5</span> 🚌 Buses ${b.from} → ${b.to}</div>
-  <div class="cards">` + b.buses.map(bs=>renderCard(
+  let html = `<div class="section-title"><span class="n">5</span> 🚌 Buses ${b.from} → ${b.to}</div>
+  <div class="srcline">Source: ${b.source || 'agent dataset'} · ${b.count} results</div>`;
+  if(!b.buses || !b.buses.length){
+    return html + `<div class="alert" style="margin:0">${b.note || 'No buses found. Try another route/date.'}</div>`;
+  }
+  html += `<div class="cards">` + b.buses.map(bs=>renderCard(
     bs.operator,
-    badges(bs.bus_type, 'badg-blue', `${bs.rating} ★`,'badg-gold'),
-    `<div class="row"><span>Depart</span><b>${bs.departure}</b></div>
-     <div class="row"><span>Duration</span><b>${bs.duration}</b></div>
-     <div class="row"><span>Boarding</span><b>${bs.boarding_point}</b></div>
-     <div class="row"><span>Seats left</span><b>${bs.seats_left}</b></div>
+    badges(bs.bus_type, 'badg-blue', (bs.rating!=null?`${bs.rating} ★`:'—'), bs.rating!=null?'badg-gold':''),
+    `<div class="row"><span>Departure</span><b>${bs.departure}</b></div>
+     <div class="row"><span>Arrival</span><b>${bs.arrival||'—'}</b></div>
+     <div class="row"><span>Duration</span><b>${bs.duration||'—'}</b></div>
+     ${bs.seats_left!=null?`<div class="row"><span>Seats left</span><b>${bs.seats_left}</b></div>`:''}
      <div class="row"><span>Price</span><span class="price">${fmt(bs.price)}</span></div>`)).join('') + '</div>';
+  return html;
 }
 
 function renderTaxi(t){
@@ -270,7 +373,6 @@ form.addEventListener('submit', async e=>{
       body: JSON.stringify({from,to,date, live: document.getElementById('live').checked})
     });
     const data = await res.json();
-    // staggered "done" animation
     const ids = AGENTS.map(a=>a.name);
     ids.forEach((n,i)=>setTimeout(()=>markDone(n), 300 + i*350));
     setTimeout(()=>{

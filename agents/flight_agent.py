@@ -1,6 +1,6 @@
 import random
 
-from agents.browser_agent import PLAYWRIGHT_AVAILABLE, search_flights_browser
+from agents.browser_agent import search_flights_browser
 from agents.city_data import AIRLINES, generate_flights
 
 AGENT_NAME = "Flight Agent"
@@ -12,7 +12,7 @@ def get_flights(from_city, to_city, date, use_browser=False):
     When use_browser is True, first tries live scraping via Playwright
     (Google Flights); falls back to generated data on any failure.
     """
-    if use_browser and PLAYWRIGHT_AVAILABLE:
+    if use_browser:
         try:
             result = search_flights_browser(from_city, to_city, date)
             if result and result.get("flights"):

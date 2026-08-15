@@ -3,44 +3,26 @@ import re
 import urllib.parse
 
 from agents.city_data import AIRLINES, get_city_name
-
-try:
-    from playwright.sync_api import sync_playwright
-    PLAYWRIGHT_AVAILABLE = True
-except Exception:
-    PLAYWRIGHT_AVAILABLE = False
+from agents.scraper import BROWSER_LIMIT, BrowserSession
 
 AGENT_NAME = "Flight Browser Agent (Playwright)"
 
-# Google Flights search URL
 GOOGLE_FLIGHTS_URL = (
-    "https://www.google.com/travel/flights?q=flights+from+{f}+to+{t}+on+{d}"
+    "https://www.google.com/travel/flights?hl=en&q=flights+from+{f}+to+{t}+on+{d}"
 )
 
-# Flight result cards (Google Flights DOM, verified 2026)
-FLIGHT_CARD_SELECTORS = [
-    "li.pIav2d",
-    "li[role='listitem']",
-]
+FLIGHT_CARD_SELECTORS = ["li.pIav2d", "li[role='listitem']"]
 CARD_LINK_SELECTOR = "div.JMc5Xc, div[role='link']"
-
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-)
-
-STEALTH_JS = """
-Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-Object.defineProperty(navigator, 'languages', { get: () => ['en-US', 'en'] });
-Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
-window.chrome = { runtime: {} };
-"""
 
 _TIME_RE = r"\d{1,2}:\d{2}\s*(?:AM|PM)?"
 
+# Airline codes -> flight number pattern (e.g. "6E-216", "IX-2744")
+FLIGHT_NO_RE = re.compile(
+    r"\b((?:6E|AI|SG|UK|QP|I5|IX|G8|9E|IN|AG|J9|VJ)\d?-\d{2,4})\b", re.I
+)
+
 
 def _parse_from_aria(aria):
-    """Extract structured flight data from a Google Flights card aria-label."""
     price = None
     m = re.search(r"From\s+([\d,]+)\s+Indian rupees", aria)
     if m:
@@ -67,7 +49,6 @@ def _parse_from_aria(aria):
 
 
 def _parse_from_visible(text):
-    """Fallback: parse a card's visible inner_text."""
     price = None
     m = re.search(r"[\u20B9₹]\s*([\d,]+)", text)
     if m:
@@ -77,7 +58,7 @@ def _parse_from_visible(text):
     depart = times[0].strip() if times else ""
     arrive = times[1].strip() if len(times) > 1 else ""
 
-    m = re.search(r"\b(\d+\s*hr[s]?\s*\d*\s*min[s]?|\d+\s*h\s*\d*\s*m)\b", text)
+    m = re.search(r"(\d+\s*hr[s]?\s*\d*\s*min[s]?)", text, re.I)
     duration = m.group(1) if m else ""
 
     airline = ""
@@ -94,12 +75,10 @@ def _parse_from_visible(text):
     m = re.search(r"(Nonstop|\d+\s+stop)", text, re.I)
     stops_label = m.group(1) if m else ""
     stops = 0 if "nonstop" in stops_label.lower() else 1
-
     return price, airline, stops, stops_label, depart, arrive, duration
 
 
 def _extract_card(card_el):
-    """Extract flight details from one result card."""
     aria = ""
     link = card_el.query_selector(CARD_LINK_SELECTOR)
     if link:
@@ -115,14 +94,26 @@ def _extract_card(card_el):
         )
 
     if price is None:
-        return None  # price unavailable -> skip (keep results clean)
+        return None
 
     if not airline:
         airline = random.choice(AIRLINES)
 
+    # real flight number from card HTML (e.g. "6E-216")
+    flight_no = ""
+    try:
+        html = card_el.inner_html()
+        m = FLIGHT_NO_RE.search(html)
+        if m:
+            flight_no = m.group(1).upper()
+    except Exception:
+        pass
+    if not flight_no:
+        flight_no = f"{''.join(ch for ch in airline if ch.isalpha())[:3].upper()}{random.randint(100, 999)}"
+
     return {
         "airline": airline,
-        "flight_no": f"{''.join(ch for ch in airline if ch.isalpha())[:3].upper()}{random.randint(100, 999)}",
+        "flight_no": flight_no,
         "departure": depart,
         "arrival": arrive,
         "duration": duration or "—",
@@ -132,20 +123,21 @@ def _extract_card(card_el):
     }
 
 
-def _handle_consent(page, target_url):
+def _handle_consent(session, target_url):
     try:
-        if "consent" in page.url.lower() and "google.com" in page.url.lower():
+        if "consent" in session.page.url.lower() and "google.com" in session.page.url.lower():
             for txt in ["Accept all", "I agree", "Agree"]:
-                btn = page.get_by_role("button", name=txt)
+                btn = session.page.get_by_role("button", name=txt)
                 if btn.count():
                     try:
                         btn.first.click(timeout=5000)
                         break
                     except Exception:
                         pass
-            page.goto(target_url, timeout=45000, wait_until="domcontentloaded")
+            session.page.goto(target_url, timeout=45000, wait_until="domcontentloaded")
+            session.delay()
         for txt in ["Accept", "Accept all"]:
-            btn = page.get_by_role("button", name=txt, exact=True)
+            btn = session.page.get_by_role("button", name=txt, exact=True)
             if btn.count():
                 try:
                     btn.first.click(timeout=3000)
@@ -155,31 +147,11 @@ def _handle_consent(page, target_url):
         pass
 
 
-def _page_blocked(page):
-    try:
-        body = page.inner_text("body")
-    except Exception:
-        return False
-    low = body.lower()
-    return any(k in low for k in [
-        "unusual traffic", "not a robot", "captcha", "prove you're a human", "verify you are human",
-    ])
-
-
-def _page_no_results(page):
-    try:
-        body = page.inner_text("body")
-    except Exception:
-        return False
-    low = body.lower()
-    return any(k in low for k in ["no flights found", "no flights match", "no results", "can't find flights"])
-
-
-def _wait_for_cards(page):
+def _wait_for_cards(session):
     for selector in FLIGHT_CARD_SELECTORS:
         try:
-            page.wait_for_selector(selector, timeout=25000)
-            els = page.query_selector_all(selector)
+            session.page.wait_for_selector(selector, timeout=25000)
+            els = session.page.query_selector_all(selector)
             if els:
                 return selector, els
         except Exception:
@@ -188,8 +160,7 @@ def _wait_for_cards(page):
 
 
 def search_flights_browser(from_city, to_city, date, headless=True, timeout_ms=90000):
-    """Launch Chromium via Playwright, search Google Flights, scrape results from HTML."""
-    if not PLAYWRIGHT_AVAILABLE:
+    if not from_city or not to_city:
         return None
 
     from_name = get_city_name(from_city)
@@ -204,42 +175,46 @@ def search_flights_browser(from_city, to_city, date, headless=True, timeout_ms=9
     )
 
     flights = []
-    try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(
-                headless=headless,
-                args=[
-                    "--disable-blink-features=AutomationControlled",
-                    "--no-sandbox",
-                    "--disable-dev-shm-usage",
-                ],
-            )
-            context = browser.new_context(user_agent=USER_AGENT, locale="en-IN")
-            context.add_init_script(STEALTH_JS)
-            page = context.new_page()
-            page.set_default_timeout(20000)
-            page.goto(target, timeout=timeout_ms, wait_until="domcontentloaded")
-            _handle_consent(page, target)
+    session = None
+    with BROWSER_LIMIT:
+        try:
+            session = BrowserSession(headless=headless)
+            page = session.page
+            ok = session.goto(target, timeout=timeout_ms)
+            if not ok:
+                return {"error": "Could not reach Google Flights."}
+            _handle_consent(session, target)
 
-            if _page_blocked(page):
-                browser.close()
-                return {"error": "Google blocked automated access (CAPTCHA). Try later or use simulated mode."}
-            if _page_no_results(page):
-                browser.close()
+            if session.blocked("unusual traffic", "not a robot", "captcha", "verify you are human"):
+                return {"error": "Google blocked automated access (CAPTCHA). Use simulated mode or retry."}
+            if session.blocked("no flights found", "no flights match", "no results"):
                 return {"empty": True, "message": "Google Flights returned no flights for this route/date."}
 
-            selector, els = _wait_for_cards(page)
+            _, els = _wait_for_cards(session)
             if els:
                 for el in els[:15]:
                     card = _extract_card(el)
                     if card:
                         flights.append(card)
-            browser.close()
-    except Exception as e:
-        return {"error": str(e)[:300]}
+        except Exception as e:
+            return {"error": str(e)[:300]}
+        finally:
+            if session:
+                session.close()
 
     if not flights:
         return None
+
+    # dedupe (flight number + departure + price)
+    unique = []
+    seen = set()
+    for f in flights:
+        key = (f["flight_no"], f["departure"], f["price"])
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(f)
+    flights = unique
 
     flights.sort(key=lambda f: f["price"] or 0)
     return {

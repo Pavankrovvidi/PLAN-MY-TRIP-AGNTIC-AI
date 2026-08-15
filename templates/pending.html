@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Approval Pending · Angetic AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#0a0e1c; --bg2:#101a30; --bg3:#0d1626;
+  --gold:#ffd166; --gold2:#ff9f43; --sky:#4cc9f0; --muted:#94a3b8; --text:#eef2ff; --line:rgba(255,255,255,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(1000px 500px at 10% -10%,#1b2a4a 0%,transparent 55%),radial-gradient(900px 500px at 110% 20%,#12203f 0%,transparent 50%),linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));color:var(--text);}
+h1{font-family:'Outfit',sans-serif;}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.4;pointer-events:none;}
+.blob.a{width:360px;height:360px;background:#2a4a9e;top:-110px;left:6%;animation:float 10s ease-in-out infinite;}
+.blob.b{width:300px;height:300px;background:#7a4a1f;bottom:-100px;right:4%;animation:float 12s ease-in-out infinite reverse;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+.card{position:relative;width:100%;max-width:460px;text-align:center;background:rgba(255,255,255,.06);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:24px;padding:40px 30px;box-shadow:0 30px 70px rgba(0,0,0,.45);}
+.icon{width:80px;height:80px;margin:0 auto 20px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 12px 30px rgba(255,182,3,.35);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+h1{font-size:23px;font-weight:900;margin-bottom:10px;}
+p{color:var(--muted);font-size:14.5px;line-height:1.7;}
+.chip{display:inline-block;margin-top:8px;background:rgba(76,201,240,.12);border:1px solid rgba(76,201,240,.4);color:var(--sky);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;}
+.steps{text-align:left;margin:22px 0;background:rgba(0,0,0,.25);border-radius:14px;padding:18px;}
+.steps div{margin-bottom:9px;font-size:13.5px;color:var(--text);}
+.steps div:last-child{margin-bottom:0;}
+.steps b{color:var(--gold);}
+.actions{display:flex;gap:10px;margin-top:6px;}
+.btn{flex:1;padding:13px;border-radius:13px;font-weight:800;font-family:'Outfit',sans-serif;font-size:14px;cursor:pointer;text-decoration:none;text-align:center;transition:.2s;}
+.btn-refresh{background:linear-gradient(90deg,var(--gold),var(--gold2));color:#131a2b;border:none;}
+.btn-refresh:hover{transform:translateY(-2px);}
+.btn-out{background:transparent;border:1px solid var(--line);color:var(--muted);}
+.btn-out:hover{border-color:var(--gold);color:var(--gold);}
+</style>
+</head>
+<body>
+<div class="blob a"></div><div class="blob b"></div>
+<div class="card">
+  <div class="icon">⏳</div>
+  <h1>Account Awaiting Approval</h1>
+  <p>Your account has been created successfully.</p>
+  {% if email %}<span class="chip">📧 {{ email }}</span>{% endif %}
+  <div class="steps">
+    <div>1️⃣ &nbsp;Admin review your registration</div>
+    <div>2️⃣ &nbsp;Once <b>approved</b>, you can log in</div>
+    <div>3️⃣ &nbsp;Then start planning your trip ✈️</div>
+  </div>
+  <p style="font-size:13px;color:#7c8aa8;">Please check back later. You'll be able to log in once approved.</p>
+  <div class="actions">
+    <button class="btn btn-refresh" onclick="location.reload()">🔄 Check Again</button>
+    <a class="btn btn-out" href="/logout">🚪 Logout</a>
+  </div>
+</div>
+</body>
+</html>

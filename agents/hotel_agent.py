@@ -1,5 +1,7 @@
 import random
 
+from agents.browser_hotel import search_hotels_browser
+
 HOTEL_CHAINS = {
     "cheap": ["OYO Rooms", "Treebo Hotels", "FabHotels", "Zostel", "Hotel Comfort Inn"],
     "mid": ["Lemon Tree", "ibis", "Novotel", "Holiday Inn Express", "The Gateway"],
@@ -40,42 +42,66 @@ def _make_hotels(city, count, tier):
     return hotels
 
 
-class HotelSubAgent:
-    def __init__(self, name, tier):
-        self.name = name
-        self.tier = tier
-
-    def search(self, city):
-        hotels = _make_hotels(city, 4, self.tier)
-        return {
-            "sub_agent": self.name,
-            "tier": self.tier,
-            "description": {
-                "cheap": "Cheapest budget-friendly hotels with high ratings",
-                "mid": "Mid-range comfortable hotels",
-                "luxury": "Luxury 5-star premium hotels",
-            }[self.tier],
-            "hotels": hotels,
-            "best": hotels[0] if hotels else None,
-        }
+def _sub_agents_from_browser(browser_result):
+    """Map browser hotel tiers into the same sub-agent shape the UI expects."""
+    if not browser_result or not browser_result.get("sub_agents"):
+        return None
+    subs = []
+    for sa in browser_result["sub_agents"]:
+        hotels = []
+        for h in sa["hotels"]:
+            hotels.append({
+                "name": h["name"],
+                "tier": sa["tier"],
+                "city": browser_result["city"],
+                "price_per_night": h["price_per_night"],
+                "rating": h["rating"] or 4.0,
+                "location": h.get("location", browser_result["city"] + " city centre"),
+                "amenities": h.get("amenities", []),
+                "booked_out": False,
+                "booking_site": h.get("booking_site", ""),
+                "star": h.get("star", 0),
+                "reviews": h.get("reviews", ""),
+            })
+        subs.append({**sa, "hotels": hotels})
+    return subs
 
 
 class HotelAgent:
     """Agent 2: Search best hotels & accommodation, delegates to 3 sub-agents."""
     def __init__(self):
-        self.sub_agents = [
-            HotelSubAgent("Budget Hotel Sub-Agent", "cheap"),
-            HotelSubAgent("Mid-Range Hotel Sub-Agent", "mid"),
-            HotelSubAgent("Luxury Hotel Sub-Agent", "luxury"),
-        ]
+        pass
 
-    def search(self, city):
-        results = []
-        for sa in self.sub_agents:
-            results.append(sa.search(city))
+    def search(self, city, use_browser=False):
+        if use_browser:
+            try:
+                result = search_hotels_browser(city)
+                subs = _sub_agents_from_browser(result) if result else None
+                if subs:
+                    return {
+                        "agent": "Hotel Agent",
+                        "city": result["city"],
+                        "source": result["source"],
+                        "sub_agents": subs,
+                        "total_hotels": result.get("total_hotels", 0),
+                    }
+            except Exception:
+                pass
+
         return {
             "agent": "Hotel Agent",
             "city": city,
-            "sub_agents": results,
-            "total_hotels": sum(len(r["hotels"]) for r in results),
+            "source": "Simulated dataset (browser live search unavailable / blocked)",
+            "sub_agents": [
+                {"sub_agent": "Budget Hotel Sub-Agent", "tier": "cheap",
+                 "description": "Cheapest budget-friendly hotels with high ratings",
+                 "hotels": _make_hotels(city, 4, "cheap")},
+                {"sub_agent": "Mid-Range Hotel Sub-Agent", "tier": "mid",
+                 "description": "Mid-range comfortable hotels",
+                 "hotels": _make_hotels(city, 4, "mid")},
+                {"sub_agent": "Luxury Hotel Sub-Agent", "tier": "luxury",
+                 "description": "Luxury 5-star premium hotels",
+                 "hotels": _make_hotels(city, 4, "luxury")},
+            ],
+            "total_hotels": 12,
         }

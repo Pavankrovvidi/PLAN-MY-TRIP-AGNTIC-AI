@@ -30,10 +30,10 @@ class TripPlanner:
 
         with ThreadPoolExecutor(max_workers=6) as ex:
             flight_fut = ex.submit(get_flights, from_name, to_name, date, use_browser)
-            hotel_fut = ex.submit(self.hotel_agent.search, to_name)
-            food_fut = ex.submit(self.food_agent.search, to_name)
-            train_fut = ex.submit(get_trains, from_name, to_name, date)
-            bus_fut = ex.submit(get_buses, from_name, to_name, date)
+            hotel_fut = ex.submit(self.hotel_agent.search, to_name, use_browser)
+            food_fut = ex.submit(self.food_agent.search, to_name, use_browser)
+            train_fut = ex.submit(get_trains, from_name, to_name, date, use_browser)
+            bus_fut = ex.submit(get_buses, from_name, to_name, date, use_browser)
             taxi_fut = ex.submit(get_taxi, from_name, to_name)
 
             results = {
