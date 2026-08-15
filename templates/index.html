@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Angetic AI - Plan My Trip</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,Arial,sans-serif; }
+body { background:linear-gradient(135deg,#0f2027,#203a43,#2c5364); min-height:100vh; color:#fff; }
+.hero { padding:48px 16px 24px; text-align:center; }
+.logo { font-size:40px; font-weight:800; letter-spacing:1px; }
+.logo span { color:#ffd166; }
+.tagline { margin-top:8px; color:#cbd5e1; font-size:15px; }
+.search-box { max-width:880px; margin:24px auto; background:rgba(255,255,255,0.08); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.15); border-radius:18px; padding:20px; }
+.search-grid { display:flex; gap:14px; flex-wrap:wrap; }
+.field { flex:1; min-width:170px; }
+.field label { display:block; font-size:12px; color:#93c5fd; margin-bottom:6px; font-weight:600; }
+.field input { width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.3); color:#fff; font-size:15px; outline:none; }
+.field input:focus { border-color:#ffd166; }
+.field input::-webkit-calendar-picker-indicator { filter:invert(1); }
+.btn { margin-top:16px; width:100%; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#ffd166,#ff9f43); color:#0f2027; font-size:17px; font-weight:800; cursor:pointer; transition:transform .15s; }
+.btn:hover { transform:scale(1.02); }
+.btn:disabled { opacity:.6; cursor:not-allowed; }
+.hint { text-align:center; margin-top:12px; color:#94a3b8; font-size:13px; }
+
+/* Agent status / loading */
+.status-wrap { max-width:880px; margin:20px auto; display:none; }
+.status-card { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:18px; margin-bottom:12px; display:flex; align-items:center; gap:14px; }
+.agent-icon { font-size:26px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:rgba(255,209,102,0.15); border-radius:12px; flex-shrink:0; }
+.spinner { width:22px; height:22px; border:3px solid rgba(255,209,102,0.3); border-top-color:#ffd166; border-radius:50%; animation:spin .8s linear infinite; margin-left:auto; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.agent-name { font-weight:700; }
+.agent-role { color:#94a3b8; font-size:13px; }
+.done .spinner { display:none; }
+.done .check { display:block; margin-left:auto; color:#4ade80; font-size:20px; font-weight:800; }
+.check { display:none; }
+
+/* Results */
+.results-wrap { max-width:1080px; margin:20px auto 60px; padding:0 16px; display:none; }
+.section-title { font-size:24px; font-weight:800; margin:32px 0 14px; display:flex; align-items:center; gap:10px; }
+.section-title .n { background:#ffd166; color:#0f2027; width:32px; height:32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:16px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+.card { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:16px; transition:transform .15s; }
+.card:hover { transform:translateY(-3px); }
+.card h4 { font-size:15px; margin-bottom:8px; }
+.badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:700; margin-right:6px; }
+.badg-green { background:rgba(74,222,128,0.2); color:#4ade80; }
+.badg-gold { background:rgba(255,209,102,0.2); color:#ffd166; }
+.badg-blue { background:rgba(147,197,253,0.2); color:#93c5fd; }
+.badg-purple { background:rgba(196,181,253,0.2); color:#c4bdfd; }
+.badg-red { background:rgba(248,113,113,0.2); color:#f87171; }
+.row { display:flex; justify-content:space-between; font-size:13px; color:#cbd5e1; margin-top:6px; }
+.row b { color:#fff; }
+.price { color:#ffd166; font-weight:800; font-size:16px; }
+.amenities { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.amenity { background:rgba(147,197,253,0.12); color:#93c5fd; padding:3px 8px; border-radius:8px; font-size:11px; }
+.sub-agent-title { margin:18px 0 10px; font-size:15px; font-weight:700; color:#ffd166; text-transform:capitalize; }
+.sub-agent-desc { font-size:12px; color:#94a3b8; margin-bottom:8px; }
+.alert { background:rgba(248,113,113,0.15); border:1px solid rgba(248,113,113,0.4); color:#fca5a5; padding:14px; border-radius:12px; max-width:880px; margin:20px auto; }
+.error-card { text-align:center; padding:40px 20px; }
+.footer { text-align:center; color:#64748b; padding:24px; font-size:13px; }
+@media(max-width:600px){ .search-grid{flex-direction:column;} }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="logo">ANGETIC <span>AI</span></div>
+  <div class="tagline">✈️ Plan My Trip — Multi-Agent Travel Planner</div>
+</div>
+
+<div class="search-box">
+  <form id="tripForm">
+    <div class="search-grid">
+      <div class="field">
+        <label>FROM</label>
+        <input type="text" id="fromCity" placeholder="e.g. Visakhapatnam" list="cityList" required>
+      </div>
+      <div class="field">
+        <label>TO</label>
+        <input type="text" id="toCity" placeholder="e.g. Hyderabad" list="cityList" required>
+      </div>
+      <div class="field">
+        <label>TRAVEL DATE</label>
+        <input type="date" id="date" required>
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:#93c5fd;cursor:pointer">
+      <input type="checkbox" id="live" style="width:16px;height:16px;accent-color:#ffd166">
+      Use live browser search (Playwright) for flights — scrapes real prices from Google Flights
+    </label>
+    <button type="submit" class="btn" id="submitBtn">🚀 Plan My Trip with AI Agents</button>
+  </form>
+  <datalist id="cityList">
+    <option value="Visakhapatnam"><option value="Hyderabad"><option value="Delhi"><option value="Mumbai">
+    <option value="Bangalore"><option value="Chennai"><option value="Kolkata"><option value="Pune">
+    <option value="Goa"><option value="Jaipur"><option value="Agra"><option value="Vijayawada">
+    <option value="Ahmedabad"><option value="Kochi"><option value="Varanasi"><option value="Amritsar">
+    <option value="Bhubaneswar"><option value="Tirupati"><option value="Udaipur"><option value="Guwahati">
+  </datalist>
+</div>
+<div class="hint">6 AI Agents work in parallel: Flights · Hotels (3 sub-agents) · Food (3 sub-agents) · Trains · Buses · Taxi</div>
+
+<div id="statusWrap" class="status-wrap"></div>
+<div id="errorBox" class="alert" style="display:none;"></div>
+
+<div id="resultsWrap" class="results-wrap"></div>
+
+<div class="footer">Angetic AI · Built with Flask · Multi-Agent Architecture</div>
+
+<script>
+const form = document.getElementById('tripForm');
+const statusWrap = document.getElementById('statusWrap');
+const resultsWrap = document.getElementById('resultsWrap');
+const errorBox = document.getElementById('errorBox');
+
+const AGENTS = [
+  { icon:'✈️', name:'Agent 1 · Flight Agent', role:'Latest flight search for your date' },
+  { icon:'🏨', name:'Agent 2 · Hotel Agent', role:'Hotels · 3 sub-agents (Budget / Mid / Luxury)' },
+  { icon:'🍽️', name:'Agent 3 · Food Agent', role:'Restaurants from Zomato & Swiggy · 3 sub-agents' },
+  { icon:'🚆', name:'Agent 4 · Train Agent', role:'Best trains on your route' },
+  { icon:'🚌', name:'Agent 5 · Bus Agent', role:'Best buses on your route' },
+  { icon:'🚕', name:'Agent 6 · Taxi Agent', role:'Cab fare estimation' },
+];
+
+function setDate(){ const d=new Date(); const off=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().split('T')[0]; document.getElementById('date').value=off; }
+
+function showStatus(){
+  errorBox.style.display='none';
+  resultsWrap.style.display='none';
+  statusWrap.style.display='block';
+  const live = document.getElementById('live').checked;
+  const agents = [...AGENTS];
+  if(live){ agents[0] = { ...agents[0], name:'Agent 1 · Browser Flight Agent', role:'Playwright scraping live prices from Google Flights HTML' }; }
+  statusWrap.innerHTML = agents.map(a=>`
+    <div class="status-card" data-agent="${a.name}">
+      <div class="agent-icon">${a.icon}</div>
+      <div><div class="agent-name">${a.name}</div><div class="agent-role">${a.role}</div></div>
+      <div class="spinner"></div><div class="check">✓</div>
+    </div>`).join('');
+}
+
+function markDone(name){
+  const el = document.querySelector(`.status-card[data-agent="${name}"]`);
+  if(el){ el.classList.add('done'); el.querySelector('.check').style.display='block'; }
+}
+
+const fmt = n => '₹' + n.toLocaleString('en-IN');
+const renderCard = (title, badges, rows, extra) => `
+  <div class="card">
+    <h4>${title}</h4>
+    <div>${badges}</div>
+    ${rows}
+    ${extra||''}
+  </div>`;
+const badges = (...b)=>b.map(x=>`<span class="badge ${x[1]}">${x[0]}</span>`).join('');
+
+function renderFlights(f){
+  let html = `<div class="section-title"><span class="n">1</span> ✈️ Flights <span class="badge badg-blue" style="margin-left:10px">${f.from} → ${f.to}</span><span class="badge badg-gold">${f.date}</span></div>
+  <div style="font-size:12px;color:#94a3b8;margin:-8px 0 12px">Source: ${f.source || 'agent dataset'} · ${f.count} results</div>`;
+  if(!f.flights || !f.flights.length){
+    return html + `<div class="alert" style="margin:0">${f.note || 'No flights found. Try another date.'}</div>`;
+  }
+  html += `<div class="cards">` + f.flights.map(fl=>renderCard(
+    `${fl.airline} <span class="badge badg-purple">${fl.flight_no}</span>`,
+    badges(fl.stops===0?'Non-stop':'1 stop', fl.stops===0?'badg-green':'badg-red'),
+    `<div class="row"><span>Depart</span><b>${fl.departure||'—'}</b></div>
+     <div class="row"><span>Arrive</span><b>${fl.arrival||'—'}</b></div>
+     <div class="row"><span>Duration</span><b>${fl.duration}</b></div>
+     ${fl.seats_left!=null?`<div class="row"><span>Seats left</span><b>${fl.seats_left}</b></div>`:''}
+     <div class="row"><span>Price</span><span class="price">${fmt(fl.price)}</span></div>`)).join('') + '</div>';
+  return html;
+}
+
+function renderHotels(h){
+  let html = `<div class="section-title"><span class="n">2</span> 🏨 Hotels in ${h.city}</div>`;
+  h.sub_agents.forEach(sa=>{
+    html += `<div class="sub-agent-title">▸ ${sa.sub_agent} <span style="color:#94a3b8;font-size:12px">— ${sa.description}</span></div>`;
+    html += `<div class="cards">` + sa.hotels.map(ht=>renderCard(
+      ht.name,
+      badges(`${ht.rating} ★`, 'badg-gold', sa.tier.toUpperCase(), sa.tier==='luxury'?'badg-purple':sa.tier==='cheap'?'badg-green':'badg-blue') + (ht.booked_out?'<span class="badge badg-red">Sold out</span>':''),
+      `<div class="row"><span>Location</span><b>${ht.location}</b></div>
+       <div class="row"><span>Per night</span><span class="price">${fmt(ht.price_per_night)}</span></div>`,
+      `<div class="amenities">${ht.amenities.map(a=>`<span class="amenity">${a}</span>`).join('')}</div>`
+    )).join('') + '</div>';
+  });
+  return html;
+}
+
+function renderFood(f){
+  let html = `<div class="section-title"><span class="n">3</span> 🍽️ Best Restaurants in ${f.city}</div>`;
+  f.sub_agents.forEach(sa=>{
+    html += `<div class="sub-agent-title">▸ ${sa.sub_agent} <span class="badge badg-blue">${sa.platform}</span></div>`;
+    html += `<div class="cards">` + sa.results.map(r=>renderCard(
+      r.name,
+      badges(`${r.rating} ★`, 'badg-gold', r.category.toUpperCase(), r.category==='veg'?'badg-green':'badg-red'),
+      `<div class="row"><span>Platform</span><b>${r.platform}</b></div>
+       <div class="row"><span>Price for two</span><b>${fmt(r.price_for_two)}</b></div>
+       <div class="row"><span>Delivery</span><b>${r.delivery_time}</b></div>`,
+      `<div class="amenities">${r.cuisine.map(c=>`<span class="amenity">${c}</span>`).join('')}</div>`
+    )).join('') + '</div>';
+  });
+  return html;
+}
+
+function renderTrains(t){
+  return `<div class="section-title"><span class="n">4</span> 🚆 Trains ${t.from} → ${t.to}</div>
+  <div class="cards">` + t.trains.map(tr=>renderCard(
+    tr.train_name,
+    badges(`${tr.train_no}`, 'badg-purple', tr.class, 'badg-blue', tr.available?'Available':'Waitlist', tr.available?'badg-green':'badg-red'),
+    `<div class="row"><span>Depart</span><b>${tr.departure}</b></div>
+     <div class="row"><span>Duration</span><b>${tr.duration}</b></div>
+     <div class="row"><span>Rating</span><b>${tr.rating} ★</b></div>
+     <div class="row"><span>Price</span><span class="price">${fmt(tr.price)}</span></div>`)).join('') + '</div>';
+}
+
+function renderBuses(b){
+  return `<div class="section-title"><span class="n">5</span> 🚌 Buses ${b.from} → ${b.to}</div>
+  <div class="cards">` + b.buses.map(bs=>renderCard(
+    bs.operator,
+    badges(bs.bus_type, 'badg-blue', `${bs.rating} ★`,'badg-gold'),
+    `<div class="row"><span>Depart</span><b>${bs.departure}</b></div>
+     <div class="row"><span>Duration</span><b>${bs.duration}</b></div>
+     <div class="row"><span>Boarding</span><b>${bs.boarding_point}</b></div>
+     <div class="row"><span>Seats left</span><b>${bs.seats_left}</b></div>
+     <div class="row"><span>Price</span><span class="price">${fmt(bs.price)}</span></div>`)).join('') + '</div>';
+}
+
+function renderTaxi(t){
+  return `<div class="section-title"><span class="n">6</span> 🚕 Taxi ${t.from} → ${t.to}</div>
+  <div class="cards"><div class="card">
+    <h4>Private Cab Estimate</h4>
+    <div class="row"><span>Distance</span><b>${t.distance_km} km</b></div>
+    <div class="row"><span>Est. duration</span><b>${t.duration_hours} hrs</b></div>
+    <div class="row"><span>Estimated fare</span><span class="price">${fmt(t.est_fare)}</span></div>
+  </div></div>`;
+}
+
+function renderResults(d){
+  statusWrap.style.display='none';
+  resultsWrap.style.display='block';
+  resultsWrap.innerHTML =
+    renderFlights(d.flights) +
+    renderHotels(d.hotels) +
+    renderFood(d.food) +
+    renderTrains(d.trains) +
+    renderBuses(d.buses) +
+    renderTaxi(d.taxi);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showError(msg){
+  statusWrap.style.display='none';
+  errorBox.style.display='block';
+  errorBox.textContent = msg;
+}
+
+setDate();
+form.addEventListener('submit', async e=>{
+  e.preventDefault();
+  const from = document.getElementById('fromCity').value.trim();
+  const to = document.getElementById('toCity').value.trim();
+  const date = document.getElementById('date').value;
+  document.getElementById('submitBtn').disabled = true;
+
+  showStatus();
+  try{
+    const res = await fetch('/plan',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({from,to,date, live: document.getElementById('live').checked})
+    });
+    const data = await res.json();
+    // staggered "done" animation
+    const ids = AGENTS.map(a=>a.name);
+    ids.forEach((n,i)=>setTimeout(()=>markDone(n), 300 + i*350));
+    setTimeout(()=>{
+      if(!data.success){ showError(data.error||'Something went wrong'); }
+      else { renderResults(data); }
+    }, 350 + ids.length*350 + 200);
+  }catch(err){
+    showError('Network error: '+err.message);
+  }finally{
+    document.getElementById('submitBtn').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
